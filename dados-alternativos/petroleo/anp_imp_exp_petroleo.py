@@ -10,7 +10,7 @@ class ImpExpPetroleoANP:
     def __init__(self):
 
         # Diretório do download do arquivo
-        self.download_directory = 'C://B3//web-scraping//dados-alternativos//petroleo'
+        self.download_directory = 'C://B3//historico-arquivos//indicadores_macroeconomicos//petroleo//anp'
         
         url = 'https://dados.gov.br/api/publico/conjuntos-dados/importacoes-e-exportacoes'
 
@@ -54,7 +54,7 @@ class ImpExpPetroleoANP:
         # Fazendo o download da planilha
         response = requests.get(link_imp_exp_petroleo, verify=False)
         if response.status_code == 200:
-            nome_arquivo = os.path.join(self.download_directory, os.path.basename(link_imp_exp_petroleo))
+            nome_arquivo = os.path.join(self.download_directory, 'importacoes-exportacoes-petroleo.csv')
             with open(nome_arquivo, 'wb') as f:
                 f.write(response.content)
 

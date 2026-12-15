@@ -10,7 +10,7 @@ class ProcessamentoPetroleoANP:
     def __init__(self):
 
         # Diretório do download do arquivo
-        self.download_directory = 'C://B3//web-scraping//dados-alternativos//petroleo'
+        self.download_directory = 'C://B3//historico-arquivos//indicadores_macroeconomicos//petroleo//anp'
         
         url = 'https://dados.gov.br/api/publico/conjuntos-dados/processamento-de-petroleo-e-producao-de-derivados'
 
@@ -56,7 +56,7 @@ class ProcessamentoPetroleoANP:
         # Fazendo o download da planilha
         response = requests.get(link_proc_petroleo, verify=False)
         if response.status_code == 200:
-            nome_arquivo = os.path.join(self.download_directory, os.path.basename(link_proc_petroleo))
+            nome_arquivo = os.path.join(self.download_directory, 'processamento-petroleo-m3.csv')
             with open(nome_arquivo, 'wb') as f:
                 f.write(response.content)
 
