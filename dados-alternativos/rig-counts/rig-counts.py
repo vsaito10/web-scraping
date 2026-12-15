@@ -58,7 +58,7 @@ class RigCounts:
 
 if __name__ == "__main__":
     # Caminho onde o arquivo será salvo
-    base_path = 'C:/B3/web-scraping/dados-alternativos/rig-counts'
+    base_path = 'C:/B3/historico-arquivos/indicadores_macroeconomicos/petroleo/rig_counts'
     
     rig_counts = RigCounts()
     rig_counts.run(base_path)
