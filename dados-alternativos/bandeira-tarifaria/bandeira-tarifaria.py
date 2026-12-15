@@ -36,7 +36,7 @@ try:
     df_bandeira_tarifaria = df_bandeira_tarifaria.set_index('DatCompetencia')
 
     # Transformando em um arquivo csv
-    df_bandeira_tarifaria.to_csv('C://B3//web-scraping//dados-alternativos//bandeira-tarifaria//bandeira_tarifaria.csv', sep=';')
+    df_bandeira_tarifaria.to_csv('C://B3//historico-arquivos//indicadores_macroeconomicos//bandeira_tarifaria//bandeira_tarifaria.csv', sep=';')
 
 except requests.exceptions.Timeout:
     print(f'Erro: A requisição expirou (Timeout após {timeout_segundos} segundos).')
