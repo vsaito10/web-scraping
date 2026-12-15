@@ -1,6 +1,6 @@
 import os
 from datetime import datetime
-from time import sleep
+from time import monotonic, sleep
 from zoneinfo import ZoneInfo
 
 from selenium import webdriver
@@ -18,19 +18,25 @@ TZ_SAO_PAULO = ZoneInfo('America/Sao_Paulo')
 
 class ClassificacaoRiscoBR:
     def __init__(self):
-        options = Options()
-
-        # Diretório do download do arquivo (mesma pasta deste script)
-        self.path_download = os.path.dirname(os.path.abspath(__file__))
+        # Diretório do download do arquivo
+        self.path_download = r'C:\B3\historico-arquivos\indicadores_macroeconomicos\classificacao_risco_br'
+        os.makedirs(self.path_download, exist_ok=True)
 
         options = Options()
         #options.add_argument("--headless")
-        options.set_preference("browser.download.folderList", 2)  
+        options.set_preference("browser.download.folderList", 2)
         options.set_preference("browser.download.dir", self.path_download)
-        options.set_preference("browser.download.useDownloadDir", True) 
-        options.set_preference("browser.download.viewableInternally.enabledTypes", "")  
-        options.set_preference("pdfjs.disabled", True)  
-        options.set_preference("plugin.disable_full_page_plugin_for_types", "application/pdf")  
+        options.set_preference("browser.download.useDownloadDir", True)
+        options.set_preference("browser.download.manager.showWhenStarting", False)
+        options.set_preference("browser.download.viewableInternally.enabledTypes", "")
+        options.set_preference(
+            "browser.helperApps.neverAsk.saveToDisk",
+            "text/csv,application/csv,application/vnd.ms-excel,"
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,"
+            "application/octet-stream",
+        )
+        options.set_preference("pdfjs.disabled", True)
+        options.set_preference("plugin.disable_full_page_plugin_for_types", "application/pdf")
 
         self.driver = webdriver.Firefox(options=options)
 
@@ -53,6 +59,13 @@ class ClassificacaoRiscoBR:
         botao_download = wait.until(EC.element_to_be_clickable((By.XPATH, xpath_botao)))
         self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", botao_download)
 
+        # Registra os arquivos já existentes antes do clique para detectar apenas o novo download
+        extensoes_validas = ('.xlsx', '.xls', '.csv', '.ods')
+        arquivos_antes = {
+            f: os.path.getmtime(os.path.join(self.path_download, f))
+            for f in os.listdir(self.path_download)
+        }
+
         # Tenta o clique normal; se algo interceptar, cai para o clique via JS
         try:
             botao_download.click()
@@ -60,24 +73,36 @@ class ClassificacaoRiscoBR:
             # Algum overlay interceptou o clique -> aciona via JS
             self.driver.execute_script("arguments[0].click();", botao_download)
 
-        sleep(5)
+        # Aguarda o novo arquivo aparecer e o download terminar (sem arquivos .part)
+        timeout_download = 60
+        prazo = monotonic() + timeout_download
+        novos_arquivos = []
 
-        # Lista apenas os arquivos de planilha baixados (evita renomear o próprio script)
-        extensoes_validas = ('.xlsx', '.xls', '.csv', '.ods')
-        lista_arquivos = [
-            f for f in os.listdir(self.path_download)
-            if f.lower().endswith(extensoes_validas)
-        ]
+        while monotonic() < prazo:
+            arquivos_atuais = os.listdir(self.path_download)
+            download_em_andamento = any(f.lower().endswith('.part') for f in arquivos_atuais)
+            candidatos = [
+                f for f in arquivos_atuais
+                if f.lower().endswith(extensoes_validas)
+                and (
+                    f not in arquivos_antes
+                    or os.path.getmtime(os.path.join(self.path_download, f)) > arquivos_antes[f]
+                )
+            ]
+            if candidatos and not download_em_andamento:
+                novos_arquivos = candidatos
+                break
+            sleep(0.5)
 
-        if not lista_arquivos:
+        if not novos_arquivos:
             raise FileNotFoundError(
-                f'Nenhum arquivo de planilha foi baixado em {self.path_download}. '
-                'O download pode ter falhado.'
+                f'Nenhum arquivo de planilha foi baixado em {self.path_download} '
+                f'após {timeout_download}s. O download pode ter falhado.'
             )
 
         # Obtendo o nome do último arquivo baixado no diretório de download
-        lista_arquivos.sort(key=lambda x: os.path.getmtime(os.path.join(self.path_download, x)))
-        nome_original = os.path.join(self.path_download, lista_arquivos[-1])
+        novos_arquivos.sort(key=lambda x: os.path.getmtime(os.path.join(self.path_download, x)))
+        nome_original = os.path.join(self.path_download, novos_arquivos[-1])
 
         # Obtendo a data em que foi feito o download e formantando a data
         data_hoje = datetime.now(tz=TZ_SAO_PAULO).date()
@@ -86,8 +111,8 @@ class ClassificacaoRiscoBR:
         # Novo nome do arquivo
         novo_nome = os.path.join(self.path_download, f'classificacao_risco_br_{data_formatada}.csv')
 
-        # Renomeando o arquivo
-        os.rename(nome_original, novo_nome)
+        # Renomeando o arquivo (sobrescreve se já existir arquivo da mesma data)
+        os.replace(nome_original, novo_nome)
 
     def fechar_site(self):
         # Fechando o driver
