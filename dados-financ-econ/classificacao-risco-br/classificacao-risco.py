@@ -1,7 +1,5 @@
 import os
-from datetime import datetime
 from time import monotonic, sleep
-from zoneinfo import ZoneInfo
 
 from selenium import webdriver
 from selenium.common.exceptions import (
@@ -12,9 +10,6 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.firefox.options import Options
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
-
-# Fuso da B3 (horário de Brasília), usado para determinar a "data de hoje"
-TZ_SAO_PAULO = ZoneInfo('America/Sao_Paulo')
 
 class ClassificacaoRiscoBR:
     def __init__(self):
@@ -104,14 +99,10 @@ class ClassificacaoRiscoBR:
         novos_arquivos.sort(key=lambda x: os.path.getmtime(os.path.join(self.path_download, x)))
         nome_original = os.path.join(self.path_download, novos_arquivos[-1])
 
-        # Obtendo a data em que foi feito o download e formantando a data
-        data_hoje = datetime.now(tz=TZ_SAO_PAULO).date()
-        data_formatada = data_hoje.strftime("%Y%m%d")
+        # Novo nome fixo do arquivo
+        novo_nome = os.path.join(self.path_download, 'classificacao_risco_br.csv')
 
-        # Novo nome do arquivo
-        novo_nome = os.path.join(self.path_download, f'classificacao_risco_br_{data_formatada}.csv')
-
-        # Renomeando o arquivo (sobrescreve se já existir arquivo da mesma data)
+        # Renomeando o arquivo (sobrescreve a versão anterior)
         os.replace(nome_original, novo_nome)
 
     def fechar_site(self):
