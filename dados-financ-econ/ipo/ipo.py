@@ -1,19 +1,15 @@
 import os
-from datetime import datetime
 from urllib.parse import urljoin
-from zoneinfo import ZoneInfo
 
 import requests
 from bs4 import BeautifulSoup
 
-# Fuso da B3 (horário de Brasília), usado para determinar a "data de hoje"
-TZ_SAO_PAULO = ZoneInfo('America/Sao_Paulo')
-
 
 class IpoB3:
     def __init__(self):
-        # Diretório do download do arquivo (mesma pasta deste script)
-        self.download_directory = os.path.dirname(os.path.abspath(__file__))
+        # Diretório do download do arquivo
+        self.download_directory = r'C:\B3\historico-arquivos\indicadores_macroeconomicos\ipo_br'
+        os.makedirs(self.download_directory, exist_ok=True)
 
         # URL
         self.url = 'https://www.b3.com.br/pt_br/produtos-e-servicos/solucoes-para-emissores/ofertas-publicas/estatisticas/'
@@ -53,23 +49,12 @@ class IpoB3:
         # Requisição para o link de download da planilha
         response = requests.get(link_planilha, headers=self.headers)
 
-        # Fazendo o download do arquivo
+        # Fazendo o download do arquivo com nome fixo
         if response.status_code == 200:
-            # Nome do arquivo
-            nome_arquivo = os.path.basename(link_planilha)
-            # Caminho completo do arquivo 
-            novo_caminho = os.path.join(self.download_directory, nome_arquivo)
+            caminho_arquivo = os.path.join(self.download_directory, 'lista_ipo.xlsx')
 
-            with open(novo_caminho, 'wb') as f:
+            with open(caminho_arquivo, 'wb') as f:
                 f.write(response.content)
-
-            # Obtendo a data em que foi feito o download e formantando a data
-            data_hoje = datetime.now(tz=TZ_SAO_PAULO).date()
-            data_formatada = data_hoje.strftime("%Y%m%d")
-
-            # Renomeando o arquivo para 'ipo.xlsx'
-            novo_nome_arquivo = os.path.join(self.download_directory, f'lista_ipo_{data_formatada}.xlsx')
-            os.rename(novo_caminho, novo_nome_arquivo)
 
             
 def main():
